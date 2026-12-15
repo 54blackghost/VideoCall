@@ -100,16 +100,11 @@ const App = () => {
         <Route
           path="/"
           element={
-            isOnboarded ? (
+            
               <Layout showSidebar={true}>
                 <HomePage />
               </Layout>
-            ) : (
-              <Navigate
-                to="/onboarding"
-                replace
-              />
-            )
+            
           }
         />
 

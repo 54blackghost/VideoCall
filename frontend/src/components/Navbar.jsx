@@ -1,9 +1,9 @@
 import React from 'react'
 import useAuthUser from '../hooks/useAuthUser';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { BellIcon, LogOutIcon, ShipWheelIcon } from 'lucide-react';
 import ThemeSelector from './ThemeSelector';
-import { SignOutButton } from "@clerk/react";
+import { SignOutButton } from '@clerk/react';
 
 
 
@@ -25,9 +25,9 @@ const Navbar = () => {
 
 
   const handleLogout = () => {
-    SignOutButton(undefined, {
+    SignOutButton( {
       onSuccess: () => {
-        navigate('/'); // ✅ Redirection après succès
+        Navigate('/'); // ✅ Redirection après succès
       }
     });
   };

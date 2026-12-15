@@ -31,7 +31,7 @@ const OnboardingPage = () => {
       },
 
       onError: (error) => {
-         toast.error(error.respponse.data.message);
+         toast.error(error);
       },
     });
 

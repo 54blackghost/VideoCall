@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import FriendCard, { getLanguageFlag } from '../components/FriendCard.jsx';
 import NoFriendsFound from '../components/NoFriendsFound.jsx'; 
 import {capitialize} from '../lib/utils.js'
+import { getUserFriends, getRecommendedUser, getOutgoingFriendReqs, sendFriendRequest } from '../lib/api.js';
 
 const HomePage = () => {
   const queryClient = useQueryClient();
@@ -17,7 +18,7 @@ const { data: friends = [], isLoading: loadingFriends } = useQuery({
 
 const { data: recommendedUsers = [], isLoading: loadingUsers } = useQuery({
   queryKey: ["recommendedUsers"],
-  queryFn: getRecommendedeUser
+  queryFn: getRecommendedUser
 });
 
 const { data: outgoingFriendsReqs = [] } = useQuery({
