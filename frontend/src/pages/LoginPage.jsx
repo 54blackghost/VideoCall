@@ -1,13 +1,15 @@
 
 import { useState } from "react";
 import { ShipWheelIcon } from "lucide-react";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router-dom";
 import { SignInButton, useSignIn } from "@clerk/react";
 import toast from "react-hot-toast";
 
+import CodeForm from "../components/CodeForm";
+import { getErrorMessage } from "../lib/utils";
+
 const LoginPage = () => {
-  const navigate = useNavigate();
-  const { signIn, isLoaded } = useSignIn();
+  const { signIn } = useSignIn();
 
   const [loginData, setLoginData] = useState({
     email: "",
@@ -16,52 +18,78 @@ const LoginPage = () => {
 
   const [isPending, setIsPending] = useState(false);
 
-  const handleLogin = async (e) => {
-    e.preventDefault();
+  const [needsCode, setNeedsCode] = useState(false);
 
-    if (!isLoaded) {
-      return;
-    }
-
+  // Les méthodes Clerk renvoient { error } au lieu de lever une exception
+  const run = async (action) => {
     setIsPending(true);
 
     try {
-      const result = await signIn.create({
-        identifier: loginData.email,
-        password: loginData.password,
-      });
-
-      if (result.status === "complete") {
-        toast.success("Connexion réussie !");
-
-        // Clerk vient de créer la session.
-        // App.jsx s'occupera ensuite de la synchronisation
-        // avec MongoDB et de la redirection.
-        navigate("/", { replace: true });
-      } else {
-        console.log("Sign-in status:", result.status);
-
-        toast.error(
-          "La connexion nécessite une étape supplémentaire."
-        );
-      }
+      await action();
     } catch (error) {
       console.error("Login error:", error);
-
-      const message =
-        error?.errors?.[0]?.longMessage ||
-        error?.errors?.[0]?.message ||
-        "Email ou mot de passe incorrect.";
-
-      toast.error(message);
+      toast.error(getErrorMessage(error, "Email ou mot de passe incorrect."));
     } finally {
       setIsPending(false);
     }
   };
 
+  const orThrow = ({ error }) => {
+    if (error) throw error;
+  };
+
+  // Active la session ; App.jsx synchronise ensuite MongoDB et redirige.
+  const finishLogin = async () => {
+    orThrow(await signIn.finalize());
+    toast.success("Connexion réussie !");
+  };
+
+  const handleLogin = (e) => {
+    e.preventDefault();
+
+    run(async () => {
+      orThrow(
+        await signIn.password({
+          emailAddress: loginData.email,
+          password: loginData.password,
+        })
+      );
+
+      if (signIn.status === "complete") {
+        await finishLogin();
+        return;
+      }
+
+      // Nouvel appareil ou double authentification : code envoyé par email
+      const canUseEmailCode = signIn.supportedSecondFactors?.some(
+        (factor) => factor.strategy === "email_code"
+      );
+
+      if (canUseEmailCode) {
+        orThrow(await signIn.mfa.sendEmailCode());
+        setNeedsCode(true);
+        return;
+      }
+
+      console.error("Unsupported sign-in status:", signIn.status);
+      toast.error("La connexion nécessite une étape supplémentaire.");
+    });
+  };
+
+  const handleVerifyCode = (code) =>
+    run(async () => {
+      orThrow(await signIn.mfa.verifyEmailCode({ code }));
+
+      if (signIn.status !== "complete") {
+        throw new Error("La vérification n'a pas abouti.");
+      }
+
+      await finishLogin();
+    });
+
   return (
     <div
-      className="h-screen flex items-center justify-center p-4 sm:p-6 md:p-8"
+      className="min-h-screen flex items-center justify-center p-4 sm:p-6 md:p-8"
       data-theme="forest"
     >
       <div className="border border-primary/25 flex flex-col lg:flex-row w-full max-w-3xl mx-auto bg-base-100 rounded-xl shadow-lg overflow-hidden">
@@ -98,6 +126,14 @@ const LoginPage = () => {
             {/* EMAIL / PASSWORD */}
             {/* ================================================= */}
 
+            {needsCode ? (
+              <CodeForm
+                email={loginData.email}
+                isPending={isPending}
+                onSubmit={handleVerifyCode}
+                onBack={() => setNeedsCode(false)}
+              />
+            ) : (
             <form onSubmit={handleLogin} className="space-y-4">
 
               {/* EMAIL */}
@@ -154,7 +190,7 @@ const LoginPage = () => {
               <button
                 type="submit"
                 className="btn btn-primary w-full"
-                disabled={isPending || !isLoaded}
+                disabled={isPending}
               >
                 {isPending ? (
                   <>
@@ -167,6 +203,7 @@ const LoginPage = () => {
               </button>
 
             </form>
+            )}
 
             {/* ================================================= */}
             {/* SEPARATOR */}

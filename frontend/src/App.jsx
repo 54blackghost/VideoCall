@@ -1,9 +1,10 @@
 
-import { Routes, Route, Navigate } from "react-router";
+import { Routes, Route, Navigate } from "react-router-dom";
 
 import HomePage from "./pages/HomePage";
 import SignUpPage from "./pages/SignUpPage";
 import LoginPage from "./pages/LoginPage";
+import FriendsPage from "./pages/FriendsPage";
 import NotificationsPage from "./pages/NotificationsPage";
 import CallPage from "./pages/CallPage";
 import ChatPage from "./pages/ChatPage";
@@ -12,6 +13,7 @@ import OnboardingPage from "./pages/OnboardingPage";
 import { Toaster } from "react-hot-toast";
 
 import PageLoader from "./components/PageLoader.jsx";
+import AuthErrorScreen from "./components/AuthErrorScreen.jsx";
 import Layout from "./components/Layout.jsx";
 import useAuthUser from "./hooks/useAuthUser.js";
 import useThemeStore from "./store/useThemeStore.js";
@@ -22,6 +24,7 @@ const App = () => {
     authUser,
     isSignedIn,
     authError,
+    refetchAuthUser,
   } = useAuthUser();
 
   const { theme } = useThemeStore();
@@ -41,7 +44,7 @@ const App = () => {
   if (!isSignedIn) {
     return (
       <div
-        className="h-screen"
+        className="min-h-screen"
         data-theme={theme}
       >
         <Routes>
@@ -78,7 +81,11 @@ const App = () => {
   // =====================================================
 
   if (!authUser) {
-    return <PageLoader />;
+    return (
+      <div data-theme={theme}>
+        <AuthErrorScreen error={authError} onRetry={refetchAuthUser} />
+      </div>
+    );
   }
 
   // =====================================================
@@ -89,7 +96,7 @@ const App = () => {
 
   return (
     <div
-      className="h-screen"
+      className="min-h-screen"
       data-theme={theme}
     >
 
@@ -100,11 +107,34 @@ const App = () => {
         <Route
           path="/"
           element={
-            
+            isOnboarded ? (
               <Layout showSidebar={true}>
                 <HomePage />
               </Layout>
-            
+            ) : (
+              <Navigate
+                to="/onboarding"
+                replace
+              />
+            )
+          }
+        />
+
+        {/* ================= FRIENDS ================= */}
+
+        <Route
+          path="/friends"
+          element={
+            isOnboarded ? (
+              <Layout showSidebar={true}>
+                <FriendsPage />
+              </Layout>
+            ) : (
+              <Navigate
+                to="/onboarding"
+                replace
+              />
+            )
           }
         />
 

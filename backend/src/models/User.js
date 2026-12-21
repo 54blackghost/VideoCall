@@ -54,7 +54,16 @@ const userSchema = new mongoose.Schema({
         ref: "User",
     }
    ]
-},{timestamps:true});
+},{
+    timestamps:true,
+    // ne jamais renvoyer le hash du mot de passe des anciens comptes
+    toJSON: {
+        transform: (_doc, ret) => {
+            delete ret.password;
+            return ret;
+        },
+    },
+});
 
 
 

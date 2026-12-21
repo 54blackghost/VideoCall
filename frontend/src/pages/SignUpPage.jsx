@@ -1,13 +1,18 @@
 
 import { useState } from "react";
 import { ShipWheelIcon } from "lucide-react";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router-dom";
 import { SignUpButton, useSignUp } from "@clerk/react";
 import toast from "react-hot-toast";
 
+import CodeForm from "../components/CodeForm";
+import { getErrorMessage } from "../lib/utils";
+
+// Doit correspondre au réglage "Password" du dashboard Clerk
+const PASSWORD_MIN_LENGTH = 15;
+
 const SignUpPage = () => {
-  const navigate = useNavigate();
-  const { signUp, isLoaded } = useSignUp();
+  const { signUp } = useSignUp();
 
   const [signupData, setSignupData] = useState({
     fullName: "",
@@ -17,51 +22,78 @@ const SignUpPage = () => {
 
   const [isPending, setIsPending] = useState(false);
 
-  const handleSignup = async (e) => {
-    e.preventDefault();
+  const [needsCode, setNeedsCode] = useState(false);
 
-    if (!isLoaded) {
-      return;
-    }
-
+  // Les méthodes Clerk renvoient { error } au lieu de lever une exception
+  const run = async (action) => {
     setIsPending(true);
 
     try {
-      const result = await signUp.create({
-        emailAddress: signupData.email,
-        password: signupData.password,
-      });
-
-      if (result.status === "complete") {
-        toast.success("Compte créé avec succès !");
-
-        // App.jsx s'occupera ensuite de la synchronisation
-        // Clerk → MongoDB.
-        navigate("/onboarding", { replace: true });
-      } else {
-        console.log("Sign-up status:", result.status);
-
-        toast.success(
-          "Vérifie ton email pour continuer l'inscription."
-        );
-      }
+      await action();
     } catch (error) {
       console.error("Signup error:", error);
-
-      const message =
-        error?.errors?.[0]?.longMessage ||
-        error?.errors?.[0]?.message ||
-        "Impossible de créer le compte.";
-
-      toast.error(message);
+      toast.error(getErrorMessage(error, "Impossible de créer le compte."));
     } finally {
       setIsPending(false);
     }
   };
 
+  const orThrow = ({ error }) => {
+    if (error) throw error;
+  };
+
+  // Active la session ; App.jsx synchronise ensuite MongoDB et redirige
+  // vers l'onboarding.
+  const finishSignup = async () => {
+    orThrow(await signUp.finalize());
+    toast.success("Compte créé avec succès !");
+  };
+
+  const handleSignup = (e) => {
+    e.preventDefault();
+
+    run(async () => {
+      const [firstName, ...otherNames] = signupData.fullName.trim().split(/\s+/);
+
+      orThrow(
+        await signUp.password({
+          emailAddress: signupData.email,
+          password: signupData.password,
+          firstName,
+          lastName: otherNames.join(" ") || undefined,
+        })
+      );
+
+      if (signUp.status === "complete") {
+        await finishSignup();
+        return;
+      }
+
+      if (signUp.unverifiedFields.includes("email_address")) {
+        orThrow(await signUp.verifications.sendEmailCode());
+        setNeedsCode(true);
+        return;
+      }
+
+      console.error("Sign-up incomplete:", signUp.status, signUp.missingFields);
+      toast.error("L'inscription nécessite des informations supplémentaires.");
+    });
+  };
+
+  const handleVerifyCode = (code) =>
+    run(async () => {
+      orThrow(await signUp.verifications.verifyEmailCode({ code }));
+
+      if (signUp.status !== "complete") {
+        throw new Error("La vérification n'a pas abouti.");
+      }
+
+      await finishSignup();
+    });
+
   return (
     <div
-      className="h-screen flex items-center justify-center p-4 sm:p-6 md:p-8"
+      className="min-h-screen flex items-center justify-center p-4 sm:p-6 md:p-8"
       data-theme="forest"
     >
       <div className="border border-primary/25 flex flex-col lg:flex-row w-full max-w-3xl mx-auto bg-base-100 rounded-xl shadow-lg overflow-hidden">
@@ -100,7 +132,15 @@ const SignUpPage = () => {
           {/* EMAIL / PASSWORD */}
           {/* ================================================= */}
 
-          <form onSubmit={handleSignup} className="space-y-4">
+          {needsCode ? (
+              <CodeForm
+                email={signupData.email}
+                isPending={isPending}
+                onSubmit={handleVerifyCode}
+                onBack={() => setNeedsCode(false)}
+              />
+            ) : (
+            <form onSubmit={handleSignup} className="space-y-4">
 
             {/* FULL NAME */}
             <div className="form-control w-full">
@@ -172,12 +212,12 @@ const SignUpPage = () => {
                     password: e.target.value,
                   })
                 }
-                minLength={8}
+                minLength={PASSWORD_MIN_LENGTH}
                 required
               />
 
               <p className="text-xs mt-1 opacity-70">
-                Password must be at least 8 characters long.
+                Password must be at least {PASSWORD_MIN_LENGTH} characters long.
               </p>
 
             </div>
@@ -210,11 +250,14 @@ const SignUpPage = () => {
 
             </div>
 
+            {/* Requis par la protection anti-robots de Clerk */}
+            <div id="clerk-captcha" />
+
             {/* CREATE ACCOUNT */}
             <button
               type="submit"
               className="btn btn-primary w-full"
-              disabled={isPending || !isLoaded}
+              disabled={isPending}
             >
 
               {isPending ? (
@@ -229,6 +272,7 @@ const SignUpPage = () => {
             </button>
 
           </form>
+            )}
 
           {/* ================================================= */}
           {/* SEPARATOR */}

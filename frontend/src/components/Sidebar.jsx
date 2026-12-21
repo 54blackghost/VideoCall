@@ -1,6 +1,6 @@
 import React from 'react'
 import useAuthUser from '../hooks/useAuthUser'
-import { Link, useLocation } from 'react-router';
+import { Link, useLocation } from 'react-router-dom';
 import { BellIcon, HomeIcon, ShipWheelIcon, UsersIcon } from 'lucide-react';
 
 const Sidebar = () => {
@@ -12,7 +12,7 @@ const Sidebar = () => {
 
   return (
     <aside className="w-64 bg-base-200 border-r border-base-300 hidden lg:flex flex-col h-screen sticky top-0">
-        <div className="p-5 border-b border-base-300">
+        <div className="h-16 px-5 flex items-center border-b border-base-300">
             <Link to="/" className="flex items-center gap-2.5">
                <ShipWheelIcon className='size-9 text-primary' />
                 <span className='text-3xl font-bold font-mono bg-clip-text text-primary bg-linear-to-r from-primary to-secondary tracking-wider'>
@@ -62,9 +62,9 @@ const Sidebar = () => {
                         <img src={authUser?.profilePic} alt="User Avatar" rel='noreferrer' />
                     </div>
                 </div>
-                <div className="flex-1">
-                    <p className="font-semibold text-sm">{authUser?.fullName}</p>
-                    <p className="text-xs text-success items-center gap-1">
+                <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-sm truncate">{authUser?.fullName}</p>
+                    <p className="text-xs text-success flex items-center gap-1">
                         <span className="size-2 rounded-full bg-success inline-block"/>
                         Online
                     </p>

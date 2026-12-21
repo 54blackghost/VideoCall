@@ -1,8 +1,7 @@
-import React from 'react'
 import {create} from 'zustand'
 
  const useThemeStore = create ((set) => ({
-    theme: localStorage.getItem("streamity-theme") || "coffee",
+    theme: localStorage.getItem("streamifi-theme") || "coffee",
     setTheme: (theme)=> {
         localStorage.setItem("streamifi-theme", theme);
         set({theme});

@@ -1,3 +1,5 @@
+import mongoose from "mongoose";
+
 import FriendRequest from "../models/FriendRequest.js";
 import User from "../models/User.js";
 
@@ -28,7 +30,7 @@ export async function getRecommendedUser(req, res) {
       isOnboarded: true,
     })
       .select(
-        "fullName profilePic nativeLanguage learningLanguage bio"
+        "fullName profilePic nativeLanguage learningLanguage bio location"
       )
       .limit(20);
 
@@ -58,7 +60,7 @@ export async function getMyFriends(req, res) {
       .select("friends")
       .populate(
         "friends",
-        "fullName profilePic nativeLanguage learningLanguage"
+        "fullName profilePic nativeLanguage learningLanguage bio location"
       );
 
     if (!currentUser) {
@@ -99,6 +101,12 @@ export async function sendFriendRequest(req, res) {
 
     const myId = currentUser._id;
     const { id: recipientId } = req.params;
+
+    if (!mongoose.isValidObjectId(recipientId)) {
+      return res.status(400).json({
+        message: "Invalid user id",
+      });
+    }
 
     // Empêcher de s'envoyer une demande à soi-même
     if (myId.toString() === recipientId) {
@@ -186,6 +194,12 @@ export async function acceptFriendRequest(req, res) {
 
     const requestId = req.params.id;
 
+    if (!mongoose.isValidObjectId(requestId)) {
+      return res.status(400).json({
+        message: "Invalid friend request id",
+      });
+    }
+
     const friendRequest = await FriendRequest.findById(requestId);
 
     if (!friendRequest) {
@@ -269,17 +283,19 @@ export async function getFriendRequests(req, res) {
       "fullName profilePic nativeLanguage learningLanguage"
     );
 
+    // Demandes que J'AI envoyées et que l'autre personne a acceptées
     const acceptedReqs = await FriendRequest.find({
-      recipient: currentUser._id,
+      sender: currentUser._id,
       status: "accepted",
     }).populate(
-      "sender",
+      "recipient",
       "fullName profilePic"
     );
 
     res.status(200).json({
-      incomingReqs,
-      acceptReqs: acceptedReqs,
+      // populate renvoie null si le compte a été supprimé
+      incomingReqs: incomingReqs.filter((request) => request.sender),
+      acceptedReqs: acceptedReqs.filter((request) => request.recipient),
     });
 
   } catch (error) {
@@ -301,12 +317,15 @@ export async function getFriendRequests(req, res) {
 export async function getOutgoingFriendReqs(req, res) {
   try {
     const currentUser = await User.findOne({
-    clerkId: req.clerkUserId,
+      clerkId: req.clerkUserId,
     });
 
-    FriendRequest.find({
-    sender: currentUser._id,
-    });
+    if (!currentUser) {
+      return res.status(404).json({
+        message: "User not found",
+      });
+    }
+
     const outgoingRequests = await FriendRequest.find({
       sender: currentUser._id,
       status: "pending",
@@ -315,9 +334,9 @@ export async function getOutgoingFriendReqs(req, res) {
       "fullName profilePic nativeLanguage learningLanguage"
     );
 
-    res.status(200).json({
-      outgoingRequests,
-    });
+    res.status(200).json(
+      outgoingRequests.filter((request) => request.recipient)
+    );
 
   } catch (error) {
     console.error(

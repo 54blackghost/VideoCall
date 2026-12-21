@@ -1,13 +1,12 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useAuth, useUser } from "@clerk/react";
-import { syncClerkUser } from "../lib/clerkApi";
+import { syncClerkUser } from "../lib/api";
 
 const useAuthUser = () => {
   const {
     isLoaded: isAuthLoaded,
     isSignedIn,
-    getToken,
   } = useAuth();
 
   const {
@@ -18,7 +17,7 @@ const useAuthUser = () => {
   const authUserQuery = useQuery({
     queryKey: ["authUser", clerkUser?.id],
 
-    queryFn: () => syncClerkUser(getToken),
+    queryFn: syncClerkUser,
 
     enabled:
       isAuthLoaded &&
@@ -27,6 +26,7 @@ const useAuthUser = () => {
       Boolean(clerkUser?.id),
 
     retry: false,
+    staleTime: 5 * 60 * 1000,
   });
 
   const isLoading =
@@ -48,6 +48,7 @@ const useAuthUser = () => {
 
     // Permet de diagnostiquer une erreur de synchronisation
     authError: authUserQuery.error || null,
+    refetchAuthUser: authUserQuery.refetch,
   };
 };
 

@@ -7,7 +7,7 @@ import { ClerkProvider } from "@clerk/react";
 import App from './App.jsx';
 
 
-import {BrowserRouter } from 'react-router';
+import {BrowserRouter } from 'react-router-dom';
 
 
 const queryClient = new QueryClient();

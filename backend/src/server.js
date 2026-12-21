@@ -14,9 +14,7 @@ import { connectDB } from "./lib/db.js";
 
 const app = express();
 
-app.use(clerkMiddleware());
-
-const PORT = process.env.PORT;
+const PORT = process.env.PORT || 5001;
 
 
 const __dirname = path.resolve(); // <---- Pour obtenir le chemin absolu du répertoire courant
@@ -25,7 +23,7 @@ const __dirname = path.resolve(); // <---- Pour obtenir le chemin absolu du rép
 
 // 🔹 Middleware nécessaires
 app.use(cors({
-     origin: "http://localhost:5173", // allow frontend to access backend
+     origin: process.env.CLIENT_URL || "http://localhost:5173", // allow frontend to access backend
     credentials: true // allow frontend to send cookies
 }));
 
@@ -40,6 +38,11 @@ app.use(clerkMiddleware());
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/chat", chatRoutes);
+
+// Une route API inconnue doit répondre en JSON, pas avec la page du frontend
+app.use("/api", (req, res) => {
+    res.status(404).json({ success: false, message: "API route not found" });
+});
 
 
 

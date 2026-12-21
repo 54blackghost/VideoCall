@@ -13,21 +13,21 @@ const ThemeSelector = () => {
             <PaletteIcon className='size-5'/>
         </button>
 
-        <div 
+        <div
             tabIndex={0}
-            className="dropdown-content mt-2 p-1 shadow-2xl bg-base-200 backdrop-blur-lg roundrd-2xl 
-            w-56 border border-base-content/10 max-h-80 overfow-y-auto" 
+            className="dropdown-content mt-2 p-1 shadow-2xl bg-base-200 backdrop-blur-lg rounded-2xl
+            w-56 border border-base-content/10 max-h-80 overflow-y-auto"
         >
-           
+
            <div className="space-y-1">
                {THEMES.map((themeOption) => (
-               <button 
+               <button
                 key={themeOption.name}   // ← clé ajoutée ici
                 className={`
-                    w-full px-4 py-3 rounded-xl flex items-center gap-3 transition-colors" 
+                    w-full px-4 py-3 rounded-xl flex items-center gap-3 transition-colors
                     ${
-                        theme === themeOption.name 
-                        ? "bg-primary/10 text-primary" 
+                        theme === themeOption.name
+                        ? "bg-primary/10 text-primary"
                         : "hover:bg-base-content/5"
                     }
                 `}
@@ -38,14 +38,14 @@ const ThemeSelector = () => {
                  {/* THEME PREVIEW COLORS */}
                  <div className="ml-auto flex gap-1">
                     {themeOption.colors.map((color, i) =>(
-                        <span 
+                        <span
                           key={i}
                           className="size-2 rounded-full"
                           style={{backgroundColor: color}}
                         />
                     ))}
                  </div>
-               </button> 
+               </button>
                ))}
            </div>
 

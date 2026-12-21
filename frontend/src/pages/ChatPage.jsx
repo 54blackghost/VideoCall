@@ -1,9 +1,7 @@
-import React, { use, useEffect, useState } from 'react'
-import { useParams } from 'react-router'
+import { useEffect, useState } from 'react'
+import { useParams } from 'react-router-dom'
 import useAuthUser from '../hooks/useAuthUser';
-import { useQuery } from '@tanstack/react-query';
-import { getStreamToken } from '../lib/api';
-
+import useStreamToken from '../hooks/useStreamToken';
 
 import {
   Channel,
@@ -22,88 +20,94 @@ import CallButton from '../components/CallButton';
 
 
 
-const STREAM_API_KEY = import.meta.env.VITE_STREAM_API_KEY; 
+const STREAM_API_KEY = import.meta.env.VITE_STREAM_API_KEY;
 
 
 const ChatPage = () => {
-   const {id:targetUserId} = useParams(); 
+  const {id:targetUserId} = useParams();
 
-   const [chatClient, setChatClient] = useState(null);
-   const [channel, setChannel] = useState(null);
-   const [loading, setLoading] = useState(true);
+  const [session, setSession] = useState(null); // { client, channel }
+  const [hasFailed, setHasFailed] = useState(false);
 
+  const {authUser} = useAuthUser();
+  const {token, isError: tokenFailed} = useStreamToken(authUser?._id);
 
-   const {authUser}= useAuthUser();
-
-   const {data:tokenData} = useQuery({ 
-    queryKey: ['streamToken'],
-    queryFn:getStreamToken,
-    enabled: !!authUser, // this will run only when authUser is available
-  });
-
+  const userId = authUser?._id;
+  const userName = authUser?.fullName;
+  const userImage = authUser?.profilePic;
 
   useEffect(() => {
+    if (!token || !userId || !targetUserId) return;
+
+    let cancelled = false;
+    setHasFailed(false);
+
+    const client = new StreamChat(STREAM_API_KEY);
+
     const initChat = async () => {
-      if (!tokenData?.token || !authUser) return;
-
       try {
-        console.log('Initializing stream chat client....');
+        await client.connectUser({ id: userId, name: userName, image: userImage }, token);
+        if (cancelled) return;
 
-
-        const client = StreamChat.getInstance(STREAM_API_KEY);
-
-        await client.connectUser({
-          id: authUser._id,
-          name: authUser.fullName,
-          image: authUser.profilePic,
-        }, tokenData.token);
-
-        const channelId = [authUser._id, targetUserId].sort().join('-');
-        
-
-        //if you start the chat => channelId: [yourId, myId] => [myId, youId]
-        const currChannel = client.channel('messaging', channelId, {
-          members: [authUser._id, targetUserId],
+        // ids triés : les deux personnes obtiennent le même salon
+        const channelId = [userId, targetUserId].sort().join('-');
+        const channel = client.channel('messaging', channelId, {
+          members: [userId, targetUserId],
         });
 
-        await currChannel.watch();
-
-        setChatClient(client);
-        setChannel(currChannel);
+        await channel.watch();
+        if (!cancelled) setSession({ client, channel });
       } catch (error) {
-        console.error('Error Initializing stream chat', error);
-        toast.error('Could not connect to chat. Please try again.')
-      }finally{
-        setLoading(false);
+        if (cancelled) return;
+        console.error('Error initializing stream chat', error);
+        toast.error('Could not connect to chat. Please try again.');
+        setHasFailed(true);
       }
-    }
+    };
+
+    const connecting = initChat();
+
+    return () => {
+      cancelled = true;
+      setSession(null);
+      connecting
+        .then(() => client.disconnectUser())
+        .catch((error) => console.error('Error disconnecting chat', error));
+    };
+  }, [token, userId, userName, userImage, targetUserId]);
 
 
-    initChat();
-  }, [tokenData, authUser, targetUserId]);
 
+  const handleVideoCall = async () => {
+    const callUrl = `${window.location.origin}/call/${session.channel.id}`;
 
-
-  const handleVideoCall = () => {
-    if (channel) {
-      const callUrl = `${window.location.origin}/call/${channel.id}`;
-
-
-      channel.sendMessage({
+    try {
+      await session.channel.sendMessage({
         text: `I've started a video call. Join me here: ${callUrl}`,
       });
-
       toast.success('Video call link sent successfully!');
+    } catch (error) {
+      console.error('Error sending call link', error);
+      toast.error('Could not send the video call link.');
     }
   }
 
 
 
-   if (loading || !chatClient || !channel) return <ChatLoader/>;
+  if (hasFailed || tokenFailed) {
+    return (
+      <div className="h-[93vh] flex items-center justify-center p-4 text-center">
+        <p className="opacity-70">Could not connect to chat. Please refresh or try again later.</p>
+      </div>
+    );
+  }
+
+  if (!session) return <ChatLoader/>;
+
   return (
     <div className="h-[93vh]">
-       <Chat client={chatClient}>
-        <Channel channel={channel}>
+       <Chat client={session.client}>
+        <Channel channel={session.channel}>
           <div className="w-full relative">
             <CallButton handleVideoCall={handleVideoCall} />
             <Window>

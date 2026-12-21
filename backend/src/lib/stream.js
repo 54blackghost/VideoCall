@@ -15,23 +15,22 @@ if (!apiKey || !apiSecret) {
 const streamClient = StreamChat.getInstance(apiKey, apiSecret);
 
 
-export const upsertStreamUser = async (userData) => {
+// Stream accepte au maximum 100 utilisateurs par requête
+const MAX_USERS_PER_REQUEST = 100;
+
+export const upsertStreamUsers = async (users) => {
     try {
-       await streamClient.upsertUsers([userData]);
+        for (let i = 0; i < users.length; i += MAX_USERS_PER_REQUEST) {
+            await streamClient.upsertUsers(users.slice(i, i + MAX_USERS_PER_REQUEST));
+        }
         return true;
     } catch (error) {
-        console.log("Error upserting stream user:", error);
+        console.error("Error upserting stream users:", error);
         return false;
     }
 };
 
-export const generateStreamToken = (userId) => {
-    try {
-        //ensure userId is a string
-        const userIdStr = userId.toString();
-        return streamClient.createToken(userIdStr);
-    } catch (error) {
-        console.error("Error generating Stream token:", error);
-        return null;
-    }
-};
+export const upsertStreamUser = (userData) => upsertStreamUsers([userData]);
+
+export const generateStreamToken = (userId) =>
+    streamClient.createToken(userId.toString());

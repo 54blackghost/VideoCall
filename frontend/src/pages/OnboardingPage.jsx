@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { completeOnboarding } from '../lib/api';
 import { CameraIcon, LoaderIcon, MapPinIcon, ShipWheelIcon, ShuffleIcon } from 'lucide-react';
 import { LANGUAGES } from '../constants';
+import { getErrorMessage } from '../lib/utils';
 
 const OnboardingPage = () => {
     const {authUser} = useAuthUser();
@@ -14,11 +15,11 @@ const OnboardingPage = () => {
     const [formState, setFormState] = useState({
       //add onboarding fields here
       fullName: authUser?.fullName || "",
-      bio: authUser?.bio || "",
-      nativeLanguage: authUser?.nativeLanguage || "",
-      learningLanguage: authUser?.learningLanguage || "",
-      location: authUser?.location || "",
-      profilePic: authUser?.profilePic || "",
+      bio: authUser?.bio?.trim() || "",
+      nativeLanguage: authUser?.nativeLanguage?.trim() || "",
+      learningLanguage: authUser?.learningLanguage?.trim() || "",
+      location: authUser?.location?.trim() || "",
+      profilePic: authUser?.profilePic?.trim() || "",
     });
 
 
@@ -31,7 +32,7 @@ const OnboardingPage = () => {
       },
 
       onError: (error) => {
-         toast.error(error);
+         toast.error(getErrorMessage(error, "Could not save your profile."));
       },
     });
 
@@ -42,8 +43,8 @@ const OnboardingPage = () => {
 
 
     const handleRandomAvatar = () => {
-      const idx = Math.floor(Math.random() * 100) + 1; //1-100 included
-      const randomAvatar = `https://avatar.iran.liara.run/public/${idx}.png`;
+      const seed = Math.random().toString(36).slice(2);
+      const randomAvatar = `https://api.dicebear.com/9.x/avataaars/svg?seed=${seed}`;
 
       setFormState({...formState, profilePic:randomAvatar});
       toast.success("Avatar changed successfully");
@@ -173,7 +174,7 @@ const OnboardingPage = () => {
                             size-5 text-base-content opacity-70'/>
                             <input
                               type='text'
-                              name='laction'
+                              name='location'
                               placeholder='City, Country'
                               className='input input-bordered w-full pl-10'
                               value={formState.location}

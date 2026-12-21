@@ -1,9 +1,11 @@
 import React from 'react'
 import useAuthUser from '../hooks/useAuthUser';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router';
+import { Link, useLocation } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
 import { BellIcon, LogOutIcon, ShipWheelIcon } from 'lucide-react';
 import ThemeSelector from './ThemeSelector';
-import { SignOutButton } from '@clerk/react';
+import { useClerk } from '@clerk/react';
 
 
 
@@ -15,40 +17,33 @@ const Navbar = () => {
     const isChatPage = location.pathname?.startsWith("/chat");
 
 
-   //const queryClient = useQueryClient();
-   //const {mutate:logoutMutation } = useMutation({
-   //    mutationFn: logout,
-   //    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["authUser"]}),
-   //});
-   ///const { logoutMutation, isPending, error } = useLogout();
-   const navigate =  useNavigate();
+    const queryClient = useQueryClient();
+    const { signOut } = useClerk();
 
-
-  const handleLogout = () => {
-    SignOutButton( {
-      onSuccess: () => {
-        Navigate('/'); // ✅ Redirection après succès
-      }
-    });
-  };
-
-
+    const handleLogout = async () => {
+        try {
+            await signOut();
+            // ne pas montrer les données de ce compte au prochain utilisateur
+            queryClient.clear();
+        } catch (error) {
+            console.error('Logout error:', error);
+            toast.error('Could not log out. Please try again.');
+        }
+    };
 
     return (
-        <nav className="bg-base-200 border-b border-base-300 sticky top-0 z-30 h-16 flex items-center">
-            <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+        <nav className="bg-base-200 border-b border-base-300 sticky top-0 z-30 h-16 flex items-center px-4 sm:px-6 lg:px-8">
+            <div className="container mx-auto">
                 <div className="flex items-center justify-end w-full">
-                    {/*LOGO-ONLY IN THE CHAT PAGE*/}
-                    {isChatPage &&(
-                        <div className="pl-5">
-                           <Link to="/" className="flex items-center gap-2.5">
+                    {/* La sidebar porte déjà le logo sur grand écran, sauf dans le chat */}
+                        <div className={isChatPage ? "" : "lg:hidden"}>
+                           <Link to="/" aria-label="Streamify" className="flex items-center gap-2.5">
                                 <ShipWheelIcon className="size-9 text-primary"/>
-                                <span className="text-3xl font-bold font-mono bg-clip-text text-transparent bg-linear-to-r from-primary to-secondary-tracking-wider">
+                                <span className="hidden sm:inline text-3xl font-bold font-mono text-primary tracking-wider">
                                     Streamify
                                 </span>
                             </Link>
                         </div>
-                    )}
 
                     <div className="flex items-center gap-3 sm:gap-4 ml-auto">
                             <Link to={"/notifications"}>
@@ -68,7 +63,7 @@ const Navbar = () => {
                             </div>
 
                             {/*Logout button*/}
-                            <button onClick={handleLogout}  className="btn btn-ghost btn-circle">
+                            <button onClick={handleLogout} aria-label="Log out" className="btn btn-ghost btn-circle">
                                 <LogOutIcon className='h-6 w-6 text-base-content opacity-70'/>
                             </button>
                             
