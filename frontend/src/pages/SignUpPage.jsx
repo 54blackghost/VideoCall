@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { ShipWheelIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { SignUpButton, useSignUp } from "@clerk/react";
@@ -26,7 +27,8 @@ const SignUpPage = () => {
 
   // Les méthodes Clerk renvoient { error } au lieu de lever une exception
   const run = async (action) => {
-    setIsPending(true);
+    // flushSync : #clerk-captcha doit être dans la page avant l'appel à Clerk
+    flushSync(() => setIsPending(true));
 
     try {
       await action();
@@ -250,8 +252,10 @@ const SignUpPage = () => {
 
             </div>
 
-            {/* Requis par la protection anti-robots de Clerk */}
-            <div id="clerk-captcha" />
+            {/* Requis par la protection anti-robots de Clerk. Présent uniquement
+                pendant l'envoi : la modale Google a son propre #clerk-captcha, et
+                Clerk utiliserait celui-ci, caché derrière la modale. */}
+            {isPending && <div id="clerk-captcha" />}
 
             {/* CREATE ACCOUNT */}
             <button
@@ -299,6 +303,7 @@ const SignUpPage = () => {
             <button
               type="button"
               className="btn btn-outline w-full"
+              disabled={isPending}
             >
 
               <svg

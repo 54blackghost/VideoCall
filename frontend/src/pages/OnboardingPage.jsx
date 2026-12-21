@@ -112,7 +112,7 @@ const OnboardingPage = () => {
                       <textarea
                         name='bio'
                         placeholder='Tell others about yourself and your language learning goals'
-                        className='textarea textarea-bordered h-24'
+                        className='textarea textarea-bordered w-full h-24'
                         value={formState.bio}
                         onChange={(e) => setFormState({...formState, bio : e.target.value})}
                         required

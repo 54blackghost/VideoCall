@@ -14,6 +14,7 @@ import { Toaster } from "react-hot-toast";
 
 import PageLoader from "./components/PageLoader.jsx";
 import AuthErrorScreen from "./components/AuthErrorScreen.jsx";
+import ChatProvider from "./components/ChatProvider.jsx";
 import Layout from "./components/Layout.jsx";
 import useAuthUser from "./hooks/useAuthUser.js";
 import useThemeStore from "./store/useThemeStore.js";
@@ -94,12 +95,7 @@ const App = () => {
 
   const isOnboarded = Boolean(authUser.isOnboarded);
 
-  return (
-    <div
-      className="min-h-screen"
-      data-theme={theme}
-    >
-
+  const routes = (
       <Routes>
 
         {/* ================= HOME ================= */}
@@ -108,7 +104,7 @@ const App = () => {
           path="/"
           element={
             isOnboarded ? (
-              <Layout showSidebar={true}>
+              <Layout>
                 <HomePage />
               </Layout>
             ) : (
@@ -126,7 +122,7 @@ const App = () => {
           path="/friends"
           element={
             isOnboarded ? (
-              <Layout showSidebar={true}>
+              <Layout>
                 <FriendsPage />
               </Layout>
             ) : (
@@ -184,7 +180,7 @@ const App = () => {
           path="/notifications"
           element={
             isOnboarded ? (
-              <Layout showSidebar={true}>
+              <Layout>
                 <NotificationsPage />
               </Layout>
             ) : (
@@ -215,10 +211,10 @@ const App = () => {
         {/* ================= CHAT ================= */}
 
         <Route
-          path="/chat/:id"
+          path="/chat/:id?"
           element={
             isOnboarded ? (
-              <Layout showSidebar={false}>
+              <Layout>
                 <ChatPage />
               </Layout>
             ) : (
@@ -247,6 +243,14 @@ const App = () => {
         />
 
       </Routes>
+  );
+
+  return (
+    <div
+      className="min-h-screen"
+      data-theme={theme}
+    >
+      {isOnboarded ? <ChatProvider>{routes}</ChatProvider> : routes}
 
       <Toaster />
 
@@ -255,4 +259,3 @@ const App = () => {
 };
 
 export default App;
-

@@ -84,15 +84,11 @@ const CallPage = () => {
   if (!session) return <PageLoader/>;
 
   return (
-    <div className="h-screen flex flex-col items-center justify-center">
-      <div className="relative">
-        <StreamVideo client={session.client}>
-          <StreamCall call={session.call}>
-            <CallContent/>
-          </StreamCall>
-        </StreamVideo>
-      </div>
-    </div>
+    <StreamVideo client={session.client}>
+      <StreamCall call={session.call}>
+        <CallContent/>
+      </StreamCall>
+    </StreamVideo>
   )
 };
 
@@ -112,8 +108,8 @@ const CallContent = () => {
   if (hasLeft) return null;
 
   return(
-    <StreamTheme>
-      <SpeakerLayout/>
+    <StreamTheme className="call-room">
+      <SpeakerLayout participantsBarPosition="bottom"/>
       <CallControls/>
     </StreamTheme>
   );

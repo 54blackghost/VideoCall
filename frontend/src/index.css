@@ -1,12 +1,84 @@
 @import "tailwindcss";
 
+/* ================= CHAT : couleurs du thème daisyUI choisi ================= */
 
-.str-chat__channel-list {
-  width: 30%;
+.str-chat__theme-streamify.str-chat {
+  --str-chat__font-family: inherit;
+  --str-chat__primary-color: var(--color-primary);
+  --str-chat__active-primary-color: var(--color-primary);
+  --str-chat__on-primary-color: var(--color-primary-content);
+  --str-chat__background-color: var(--color-base-100);
+  --str-chat__secondary-background-color: var(--color-base-200);
+  --str-chat__surface-color: var(--color-base-300);
+  --str-chat__secondary-surface-color: var(--color-base-200);
+  --str-chat__primary-surface-color: var(--color-primary);
+  --str-chat__primary-surface-color-low-emphasis: var(--color-base-200);
+  --str-chat__text-color: var(--color-base-content);
+  --str-chat__text-low-emphasis-color: color-mix(
+    in oklab,
+    var(--color-base-content) 65%,
+    transparent
+  );
+  --str-chat__disabled-color: color-mix(
+    in oklab,
+    var(--color-base-content) 40%,
+    transparent
+  );
+
+  --str-chat__message-bubble-background-color: var(--color-base-300);
+  --str-chat__own-message-bubble-color: var(--color-primary-content);
+  --str-chat__own-message-bubble-background-color: var(--color-primary);
+
+  --str-chat__channel-list-background-color: transparent;
+  --str-chat__channel-list-border-inline-end: none;
 }
-.str-chat__channel {
+
+/* Les liens de mes messages doivent rester lisibles sur la couleur primaire */
+.str-chat__theme-streamify .str-chat__message--me .str-chat__message-bubble a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.str-chat__theme-streamify .str-chat__message-bubble {
+  overflow-wrap: anywhere;
+}
+
+.str-chat__theme-streamify.str-chat__channel-list,
+.str-chat__theme-streamify.str-chat__channel {
+  width: 100%;
+  height: 100%;
+}
+
+.str-chat__theme-streamify .str-chat__thread {
+  width: 45%;
+}
+
+/* Mobile : le fil de réponses recouvre la conversation */
+@media (max-width: 767px) {
+  .str-chat__theme-streamify .str-chat__thread {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    width: 100%;
+  }
+}
+
+/* ================= APPEL VIDÉO : occupe tout l'écran ================= */
+
+.call-room {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding: 0.5rem;
+}
+
+.call-room .str-video__speaker-layout {
+  flex: 1;
+  min-height: 0;
   width: 100%;
 }
-.str-chat__thread {
-  width: 45%;
+
+.call-room .str-video__call-controls {
+  flex-wrap: wrap;
+  justify-content: center;
 }
